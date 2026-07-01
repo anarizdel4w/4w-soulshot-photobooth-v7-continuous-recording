@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7c8dc" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="4W SoulShot" />
+  <title>4W SoulShot</title>
+  <link rel="icon" type="image/png" href="../4w-soulshot-photobooth-v7-continuous-recording/assets/4Wss.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <!--<p class="eyebrow">Local Web Photobooth</p>-->
+        <h1 class="sr-only">4W SoulShot</h1>
+        <img src="../4w-soulshot-photobooth-v7-continuous-recording/assets/header4wss.png" alt="4W SoulShot logo" class="hero-logo" />
+        <p class="subtitle">Styled Shots. Timeless Memories.</p>
+      </div>
+      <!--<button id="installBtn" class="ghost-btn" hidden>Install App</button>-->
+    </header>
+
+    <main class="workspace">
+      <section class="panel camera-panel">
+        <div class="panel-title-row">
+          <div>
+            <p class="eyebrow">Step 1</p>
+            <h2>Camera</h2>
+          </div>
+          <span id="cameraStatus" class="status-pill">Not started</span>
+        </div>
+
+        <div class="video-wrap">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="countdown" class="countdown" hidden>3</div>
+        </div>
+
+        <div class="controls-grid">
+          <label>
+            Camera mode
+            <select id="facingModeSelect">
+              <option value="user" selected>Front/selfie camera</option>
+              <option value="environment">Back/rear camera</option>
+              <option value="device">Use selected camera source</option>
+            </select>
+          </label>
+          <label>
+            Camera source
+            <select id="cameraSelect"></select>
+          </label>
+          <label class="checkbox-line">
+            <input id="mirrorToggle" type="checkbox" checked /> Mirror preview/capture
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button id="startCameraBtn">Start Camera</button>
+          <button id="captureOneBtn" class="secondary">Capture 1 Photo</button>
+          <button id="captureSequenceBtn" class="primary">Capture Set</button>
+          <button id="clearPhotosBtn" class="danger">Clear</button>
+        </div>
+
+        <div class="shots" id="shots"></div>
+      </section>
+
+      <section class="panel design-panel">
+        <div class="panel-title-row">
+          <div>
+            <p class="eyebrow">Step 2</p>
+            <h2>Choose Mode & Design</h2>
+          </div>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Photobooth mode">
+          <button class="mode-tab active" data-mode="korean">Korean Photobooth</button>
+          <button class="mode-tab" data-mode="custom">Custom Event Booth</button>
+        </div>
+
+        <div class="settings-grid">
+          <label id="presetWrap">
+            Korean preset
+            <select id="presetSelect">
+              <option value="strip2x6">2 x 6 in vertical strip — 4 shots</option>
+              <option value="doubleStrip4x6">4 x 6 in — two 2 x 6 strips</option>
+              <option value="eventCollage4x6">4 x 6 in event collage — 4 shots</option>
+              <option value="postcard4x6">4 x 6 in postcard — 4 shots</option>
+              <option value="square5x5">5 x 5 in square — 4 shots</option>
+            </select>
+          </label>
+
+          <label class="custom-only" hidden>
+            Paper width (in)
+            <input id="paperWidth" type="number" min="1" step="0.1" value="4" />
+          </label>
+          <label class="custom-only" hidden>
+            Paper height (in)
+            <input id="paperHeight" type="number" min="1" step="0.1" value="6" />
+          </label>
+          <label class="custom-only" hidden>
+            Columns
+            <input id="layoutCols" type="number" min="1" max="4" step="1" value="2" />
+          </label>
+          <label class="custom-only" hidden>
+            Rows
+            <input id="layoutRows" type="number" min="1" max="6" step="1" value="2" />
+          </label>
+
+          <label>
+            Print quality / DPI
+            <select id="dpiSelect">
+              <option value="150">150 DPI — fast draft</option>
+              <option value="300" selected>300 DPI — event print</option>
+            </select>
+          </label>
+
+          <label>
+            Font style
+            <select id="fontSelect">
+              <option value="Inter, system-ui, sans-serif">Clean modern</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+              <option value="Trebuchet MS, sans-serif">Trebuchet</option>
+              <option value="Georgia, serif">Georgia elegant</option>
+              <option value="Times New Roman, serif">Classic serif</option>
+              <option value="Courier New, monospace">Typewriter</option>
+              <option value="Comic Sans MS, Comic Sans, cursive">Cute playful</option>
+              <option value="Brush Script MT, Segoe Script, cursive">Script</option>
+            </select>
+          </label>
+
+          <label>
+            Photo frame style
+            <select id="frameStyle">
+              <option value="rounded">Rounded K-style</option>
+              <option value="none">No frame / template slot</option>
+              <option value="polaroid">Polaroid white border</option>
+              <option value="soft">Soft border</option>
+              <option value="circle">Circle/cute crop</option>
+            </select>
+          </label>
+
+          <label>
+            Background style
+            <select id="bgStyle">
+              <option value="kpattern" selected>K-style pattern</option>
+              <option value="solid">Solid color only</option>
+              <option value="image">Uploaded background/layout</option>
+            </select>
+          </label>
+          <label>
+            Background color
+            <input id="bgColor" type="color" value="#ffe7f0" />
+          </label>
+          <label>
+            Upload background / full layout
+            <input id="bgImageInput" type="file" accept="image/*" />
+          </label>
+          <label>
+            Background image fit
+            <select id="bgImageFit">
+              <option value="cover" selected>Cover canvas</option>
+              <option value="contain">Contain full image</option>
+              <option value="stretch">Stretch to canvas</option>
+            </select>
+          </label>
+          <label>
+            Background image opacity
+            <input id="bgImageOpacity" type="range" min="0.1" max="1" step="0.05" value="1" />
+          </label>
+          <div class="field-actions">
+            <span class="field-note">Use this for a pre-designed layout/template image.</span>
+            <button id="clearBgImageBtn" type="button" class="secondary small-btn">Remove background image</button>
+          </div>
+          <label>
+            Frame/accent color
+            <input id="accentColor" type="color" value="#ff8fbd" />
+          </label>
+          <label>
+            Text color
+            <input id="textColor" type="color" value="#4b2e3a" />
+          </label>
+
+          <label>
+            Event title
+            <input id="eventTitle" type="text" value="K-Style Memories" maxlength="40" />
+          </label>
+          <label>
+            Subtitle / date
+            <input id="eventSubtitle" type="text" value="Save this moment" maxlength="60" />
+          </label>
+          <label>
+            Bottom note
+            <input id="bottomNote" type="text" value="♡ thank you for celebrating with us ♡" maxlength="70" />
+          </label>
+          <label>
+            Upload logo / event icon
+            <input id="logoInput" type="file" accept="image/*" />
+          </label>
+        </div>
+
+        <div class="designer-box">
+          <div class="designer-heading">
+            <div>
+              <p class="eyebrow">Drag-and-drop editor</p>
+              <h3>Stickers, text, and photo slots</h3>
+            </div>
+            <button id="resetLayoutBtn" class="secondary small-btn">Reset layout</button>
+          </div>
+
+          <div class="sticker-tray" id="stickerTray" aria-label="Sticker choices">
+            <button type="button" data-sticker="♡">♡</button>
+            <button type="button" data-sticker="♥">♥</button>
+            <button type="button" data-sticker="✦">✦</button>
+            <button type="button" data-sticker="✨">✨</button>
+            <button type="button" data-sticker="🎀">🎀</button>
+            <button type="button" data-sticker="🌸">🌸</button>
+            <button type="button" data-sticker="👑">👑</button>
+            <button type="button" data-sticker="🐰">🐰</button>
+            <button type="button" data-sticker="😊">😊</button>
+          </div>
+
+          <div class="button-row compact-row">
+            <button id="addTextBtn" class="secondary">Add text</button>
+            <button id="addPhotoSlotBtn" class="secondary">Add photo slot</button>
+            <label class="upload-button secondary" for="stickerInput">Upload design</label>
+            <input id="stickerInput" class="visually-hidden" type="file" accept="image/*" />
+            <button id="duplicateElementBtn" class="secondary">Duplicate</button>
+            <button id="deleteElementBtn" class="danger">Delete selected</button>
+          </div>
+
+          <div class="button-row compact-row">
+            <button id="bringForwardBtn" class="secondary">Layer up</button>
+            <button id="sendBackwardBtn" class="secondary">Layer down</button>
+            <span id="selectedInfo" class="editor-hint">Select an item on the preview canvas.</span>
+          </div>
+
+          <div class="selected-edit-grid">
+            <label>
+              Selected text / sticker
+              <input id="selectedText" type="text" placeholder="Select a text or sticker first" disabled />
+            </label>
+            <label>
+              Selected photo number
+              <input id="selectedPhotoIndex" type="number" min="1" max="12" step="1" placeholder="Photo slot only" disabled />
+            </label>
+          </div>
+
+          <p class="hint">On the preview canvas: drag any item to move it. Drag the small square handle to resize it. Upload a full layout as the background, then place photo slots on top of the blank spaces.</p>
+        </div>
+
+
+
+        <div class="recording-box">
+          <div class="designer-heading">
+            <div>
+              <p class="eyebrow">Optional output</p>
+              <h3>Continuous motion strip video</h3>
+            </div>
+            <span id="recordingStatus" class="status-pill">Video off</span>
+          </div>
+
+          <div class="settings-grid compact-settings">
+            <label class="checkbox-line full-row">
+              <input id="recordTimelapseToggle" type="checkbox" /> Record continuous motion layout during Capture Set
+            </label>
+            <label>
+              Video frame rate
+              <select id="videoFps">
+                <option value="10">10 FPS — smaller file</option>
+                <option value="15" selected>15 FPS — balanced</option>
+                <option value="30">30 FPS — smoother</option>
+              </select>
+            </label>
+            <label>
+              Camera stays live per shot
+              <input id="photoHoldSeconds" type="number" min="0.4" max="3" step="0.1" value="1.2" disabled />
+            </label>
+            <label>
+              Final freeze after last shot (sec)
+              <input id="finalHoldSeconds" type="number" min="0" max="3" step="0.1" value="0.8" />
+            </label>
+            <div class="field-actions">
+              <span class="field-note">Records the selected layout/canvas continuously from the start of Capture Set. The active photo slot shows the live camera, captured slots freeze in place, the countdown stays only on the camera preview, and the video ends after the final photo is captured.</span>
+              <button id="downloadVideoBtn" type="button" class="secondary small-btn" disabled>Download video</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button id="renderBtn" class="primary">Generate Layout</button>
+          <button id="downloadBtn" class="secondary" disabled>Download PNG</button>
+          <button id="printBtn" class="secondary" disabled>Print</button>
+        </div>
+
+        <p class="hint">Tip: Use the 4x6 two-strip preset when you want two identical 2x6 strips printed on one 4x6 sheet.</p>
+      </section>
+
+      <section class="panel preview-panel">
+        <div class="panel-title-row">
+          <div>
+            <p class="eyebrow">Step 3</p>
+            <h2>Output Preview</h2>
+          </div>
+          <span id="outputSize" class="status-pill">No layout yet</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="outputCanvas" tabindex="0" aria-label="Drag-and-drop photobooth layout editor"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

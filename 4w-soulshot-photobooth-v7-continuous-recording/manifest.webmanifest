@@ -1,0 +1,37 @@
+{
+  "name": "4W SoulShot",
+  "short_name": "SoulShot",
+  "description": "A local web-based Korean-style and customizable event photobooth for 4W SoulShot.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff7fb",
+  "theme_color": "#f7c8dc",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./index.html",
+  "scope": "./",
+  "orientation": "any",
+  "categories": [
+    "photo",
+    "utilities",
+    "entertainment"
+  ]
+}
