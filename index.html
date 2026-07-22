@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="4W SoulShot" />
   <title>4W SoulShot</title>
-  <link rel="icon" type="image/png" href="../4w-soulshot-photobooth-v7-continuous-recording/assets/4Wss.png" />
+  <link rel="icon" type="image/png" href="assets/4Wss.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -18,13 +18,13 @@
       <div>
         <!--<p class="eyebrow">Local Web Photobooth</p>-->
         <h1 class="sr-only">4W SoulShot</h1>
-        <img src="../4w-soulshot-photobooth-v7-continuous-recording/assets/header4wss.png" alt="4W SoulShot logo" class="hero-logo" />
+        <img src="assets/header4wss.png" alt="4W SoulShot logo" class="hero-logo" />
         <p class="subtitle">Styled Shots. Timeless Memories.</p>
       </div>
       <!--<button id="installBtn" class="ghost-btn" hidden>Install App</button>-->
     </header>
 
-    <main class="workspace">
+    <main class="workspace" id="workspace" data-step="capture">
       <section class="panel camera-panel">
         <div class="panel-title-row">
           <div>
@@ -34,37 +34,48 @@
           <span id="cameraStatus" class="status-pill">Not started</span>
         </div>
 
-        <div class="video-wrap">
+        <div class="video-wrap" aria-hidden="true">
           <video id="video" autoplay playsinline muted></video>
           <div id="countdown" class="countdown" hidden>3</div>
         </div>
 
-        <div class="controls-grid">
-          <label>
-            Camera mode
-            <select id="facingModeSelect">
-              <option value="user" selected>Front/selfie camera</option>
-              <option value="environment">Back/rear camera</option>
-              <option value="device">Use selected camera source</option>
-            </select>
-          </label>
-          <label>
-            Camera source
-            <select id="cameraSelect"></select>
-          </label>
-          <label class="checkbox-line">
-            <input id="mirrorToggle" type="checkbox" checked /> Mirror preview/capture
-          </label>
+        <div class="capture-topline">
+          <span id="sessionTimer" class="session-timer" hidden>1:00</span>
         </div>
-
-        <div class="button-row">
-          <button id="startCameraBtn">Start Camera</button>
-          <button id="captureOneBtn" class="secondary">Capture 1 Photo</button>
-          <button id="captureSequenceBtn" class="primary">Capture Set</button>
-          <button id="clearPhotosBtn" class="danger">Clear</button>
-        </div>
-
         <div class="shots" id="shots"></div>
+
+        <div class="customer-actions">
+          <button id="startBoothBtn" class="primary big-btn">📸 Start Photo Session</button>
+          <button id="nextStepBtn" class="secondary">Done → Choose Layout</button>
+        </div>
+
+        <details class="operator-box">
+          <summary>Operator settings</summary>
+          <div class="controls-grid">
+            <label>
+              Camera mode
+              <select id="facingModeSelect">
+                <option value="user" selected>Front/selfie camera</option>
+                <option value="environment">Back/rear camera</option>
+                <option value="device">Use selected camera source</option>
+              </select>
+            </label>
+            <label>
+              Camera source
+              <select id="cameraSelect"></select>
+            </label>
+            <label class="checkbox-line">
+              <input id="mirrorToggle" type="checkbox" checked /> Mirror preview/capture
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="startCameraBtn">Start Camera</button>
+            <button id="captureOneBtn" class="secondary">Capture 1 Photo</button>
+            <button id="captureSequenceBtn" class="primary">Capture Set</button>
+            <button id="clearPhotosBtn" class="danger">Clear</button>
+          </div>
+        </details>
       </section>
 
       <section class="panel design-panel">
@@ -73,6 +84,10 @@
             <p class="eyebrow">Step 2</p>
             <h2>Choose Mode & Design</h2>
           </div>
+        </div>
+
+        <div class="button-row compact-row">
+          <button id="backToCameraBtn" class="secondary small-btn">← Back to Camera</button>
         </div>
 
         <div class="mode-tabs" role="tablist" aria-label="Photobooth mode">
@@ -84,6 +99,7 @@
           <label id="presetWrap">
             Korean preset
             <select id="presetSelect">
+              <option value="sixCut4x6" selected>4 x 6 in 6-cut grid — 6 shots</option>
               <option value="strip2x6">2 x 6 in vertical strip — 4 shots</option>
               <option value="doubleStrip4x6">4 x 6 in — two 2 x 6 strips</option>
               <option value="eventCollage4x6">4 x 6 in event collage — 4 shots</option>
