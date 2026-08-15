@@ -1,4 +1,9 @@
 const els = {
+  workspace: document.getElementById('workspace'),
+  sessionTimer: document.getElementById('sessionTimer'),
+  nextStepBtn: document.getElementById('nextStepBtn'),
+  startBoothBtn: document.getElementById('startBoothBtn'),
+  backToCameraBtn: document.getElementById('backToCameraBtn'),
   video: document.getElementById('video'),
   cameraSelect: document.getElementById('cameraSelect'),
   facingModeSelect: document.getElementById('facingModeSelect'),
@@ -60,6 +65,15 @@ const els = {
 };
 
 const presets = {
+  sixCut4x6: {
+    width: 4,
+    height: 6,
+    photos: 6,
+    layout: 'grid',
+    cols: 2,
+    rows: 3,
+    label: '4 x 6 in — 6-cut grid',
+  },
   strip2x6: {
     width: 2,
     height: 6,
@@ -101,8 +115,16 @@ const presets = {
   },
 };
 
+const SESSION_SECONDS = 60;
+const CAPTURE_COUNT = 6;
+
 const state = {
   mode: 'korean',
+  sessionTimerId: null,
+  sessionSecondsLeft: SESSION_SECONDS,
+  sessionEnded: false,
+  captureActiveIndex: null,
+  slotVideos: [],
   stream: null,
   photos: [],
   logo: null,
@@ -178,7 +200,7 @@ async function restoreSettings() {
   try {
     const s = JSON.parse(raw);
     state.mode = s.mode || 'korean';
-    els.presetSelect.value = presets[s.preset] ? s.preset : 'strip2x6';
+    els.presetSelect.value = presets[s.preset] ? s.preset : 'sixCut4x6';
     els.paperWidth.value = s.paperWidth || 4;
     els.paperHeight.value = s.paperHeight || 6;
     els.layoutCols.value = s.layoutCols || 2;
@@ -220,6 +242,50 @@ function applyModeUI() {
   saveSettings();
 }
 
+function formatSessionTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function updateSessionTimerPill() {
+  els.sessionTimer.hidden = false;
+  els.sessionTimer.textContent = formatSessionTime(state.sessionSecondsLeft);
+  els.sessionTimer.classList.toggle('urgent', state.sessionSecondsLeft <= 10);
+}
+
+function startSessionTimer() {
+  if (state.sessionTimerId) return;
+  state.sessionSecondsLeft = SESSION_SECONDS;
+  updateSessionTimerPill();
+  state.sessionTimerId = setInterval(() => {
+    state.sessionSecondsLeft -= 1;
+    updateSessionTimerPill();
+    if (state.sessionSecondsLeft <= 0) goToStep('design');
+  }, 1000);
+}
+
+function stopSessionTimer() {
+  if (!state.sessionTimerId) return;
+  clearInterval(state.sessionTimerId);
+  state.sessionTimerId = null;
+}
+
+function goToStep(step) {
+  els.workspace.dataset.step = step;
+  if (step === 'design') {
+    state.sessionEnded = true;
+    stopSessionTimer();
+    els.sessionTimer.hidden = true;
+    els.countdown.hidden = true;
+    renderOutput();
+  } else {
+    state.sessionEnded = false;
+    els.sessionTimer.hidden = true;
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function setCameraStatus(text) {
   els.cameraStatus.textContent = text;
 }
@@ -249,6 +315,7 @@ async function startCamera(deviceId) {
     state.stream = await navigator.mediaDevices.getUserMedia(constraints);
     els.video.srcObject = state.stream;
     setCameraStatus('Camera ready');
+    renderThumbs();
     await populateCameras();
   } catch (err) {
     console.error(err);
@@ -277,6 +344,7 @@ async function populateCameras() {
 
 function updateMirrorPreview() {
   els.video.classList.toggle('not-mirrored', !els.mirrorToggle.checked);
+  state.slotVideos.forEach(vid => vid.classList.toggle('not-mirrored', !els.mirrorToggle.checked));
   saveSettings();
 }
 
@@ -353,35 +421,87 @@ function addPhoto() {
 }
 
 function getRequiredPhotoCount() {
-  const config = getConfig();
-  return config.photos;
+  return CAPTURE_COUNT;
+}
+
+function getSlotVideo(index) {
+  let vid = state.slotVideos[index];
+  if (!vid) {
+    vid = document.createElement('video');
+    vid.autoplay = true;
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.className = 'slot-video';
+    state.slotVideos[index] = vid;
+  }
+  if (state.stream && vid.srcObject !== state.stream) vid.srcObject = state.stream;
+  vid.classList.toggle('not-mirrored', !els.mirrorToggle.checked);
+  return vid;
 }
 
 function renderThumbs() {
+  const required = getRequiredPhotoCount();
+  els.shots.style.setProperty('--shot-cols', required % 3 === 0 ? 3 : 4);
   els.shots.innerHTML = '';
-  state.photos.forEach((photo, index) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'shot-thumb';
-    wrap.title = `Photo ${index + 1}`;
-    wrap.innerHTML = `<img src="${photo}" alt="Captured photo ${index + 1}">`;
-    els.shots.appendChild(wrap);
-  });
+  for (let i = 0; i < required; i++) {
+    const card = document.createElement('div');
+    const photo = state.photos[i];
+    const active = state.captureActiveIndex === i && !photo;
+    card.className = `shot-card${photo ? ' filled' : ' empty'}${active ? ' active' : ''}`;
+    card.title = `Photo ${i + 1}`;
+    if (photo) {
+      card.innerHTML = `<img src="${photo}" alt="Captured photo ${i + 1}">`;
+    } else if (state.stream) {
+      card.appendChild(getSlotVideo(i));
+      const badge = document.createElement('span');
+      badge.className = 'shot-badge';
+      badge.textContent = i + 1;
+      card.appendChild(badge);
+      if (active) {
+        const count = document.createElement('span');
+        count.className = 'card-count';
+        card.appendChild(count);
+      }
+    } else {
+      card.innerHTML = `<span class="shot-num">${i + 1}</span>`;
+    }
+    els.shots.appendChild(card);
+  }
 }
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 async function countdown(seconds = 3) {
   els.countdown.hidden = false;
+  const cardCount = els.shots.querySelector('.shot-card.active .card-count');
   for (let i = seconds; i >= 1; i--) {
+    if (state.sessionEnded) {
+      els.countdown.hidden = true;
+      return;
+    }
     els.countdown.textContent = i;
+    if (cardCount) cardCount.textContent = i;
     await wait(900);
   }
-  els.countdown.textContent = 'Smile!';
-  await wait(300);
+  if (!state.sessionEnded) {
+    els.countdown.textContent = 'Smile!';
+    if (cardCount) cardCount.textContent = '✦';
+    await wait(300);
+  }
   els.countdown.hidden = true;
 }
 
+async function startBoothSession() {
+  if (state.sessionEnded) return;
+  if (!state.stream) await startCamera(els.cameraSelect.value || undefined);
+  if (!state.stream) return;
+  await captureSequence();
+}
+
 async function captureSequence() {
+  if (state.sessionEnded) return;
+  startSessionTimer();
+  els.startBoothBtn.disabled = true;
   const required = getRequiredPhotoCount();
   state.photos = [];
   state.motionClips = [];
@@ -407,7 +527,16 @@ async function captureSequence() {
 
   for (let i = 0; i < required; i++) {
     if (recorderController) recorderController.setActiveIndex(i);
+    state.captureActiveIndex = i;
+    renderThumbs();
     await countdown(3);
+
+    if (state.sessionEnded) {
+      if (recorderController) await recorderController.cancel();
+      recorderController = null;
+      state.recordController = null;
+      break;
+    }
 
     const dataUrl = captureFrame();
     if (!dataUrl) {
@@ -429,6 +558,9 @@ async function captureSequence() {
     state.recordController = null;
   }
 
+  state.captureActiveIndex = null;
+  els.startBoothBtn.disabled = false;
+  renderThumbs();
   renderOutput();
 }
 
@@ -626,6 +758,7 @@ function resetLayoutForCurrentConfig() {
   state.currentLayoutKey = getLayoutKey(config);
   state.selectedId = null;
   updateSelectedPanel();
+  renderThumbs();
   renderOutput();
   saveSettings();
 }
@@ -1583,6 +1716,7 @@ function bindCanvasEditor() {
 }
 
 function initInstallPrompt() {
+  if (!els.installBtn) return;
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     state.installPromptEvent = event;
@@ -1616,6 +1750,9 @@ function bindEvents() {
     saveSettings();
   });
   els.mirrorToggle.addEventListener('change', updateMirrorPreview);
+  els.nextStepBtn.addEventListener('click', () => goToStep('design'));
+  els.startBoothBtn.addEventListener('click', startBoothSession);
+  els.backToCameraBtn.addEventListener('click', () => goToStep('capture'));
   els.captureOneBtn.addEventListener('click', addPhoto);
   els.captureSequenceBtn.addEventListener('click', captureSequence);
   els.clearPhotosBtn.addEventListener('click', () => {
@@ -1710,6 +1847,7 @@ function bindEvents() {
 async function init() {
   await restoreSettings();
   applyModeUI();
+  renderThumbs();
   updateMirrorPreview();
   bindEvents();
   initInstallPrompt();
