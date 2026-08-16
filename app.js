@@ -471,7 +471,7 @@ function renderThumbs() {
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-async function countdown(seconds = 3) {
+async function countdown(seconds = 10) {
   els.countdown.hidden = false;
   const cardCount = els.shots.querySelector('.shot-card.active .card-count');
   for (let i = seconds; i >= 1; i--) {
@@ -529,7 +529,7 @@ async function captureSequence() {
     if (recorderController) recorderController.setActiveIndex(i);
     state.captureActiveIndex = i;
     renderThumbs();
-    await countdown(3);
+    await countdown(10);
 
     if (state.sessionEnded) {
       if (recorderController) await recorderController.cancel();
