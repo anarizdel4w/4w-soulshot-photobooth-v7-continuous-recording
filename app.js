@@ -471,7 +471,7 @@ function renderThumbs() {
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-async function countdown(seconds = 10) {
+async function countdown(seconds = 10, options = {}) {
   els.countdown.hidden = false;
   const cardCount = els.shots.querySelector('.shot-card.active .card-count');
   for (let i = seconds; i >= 1; i--) {
@@ -481,6 +481,7 @@ async function countdown(seconds = 10) {
     }
     els.countdown.textContent = i;
     if (cardCount) cardCount.textContent = i;
+    if (options.onTick) await options.onTick(i);
     await wait(900);
   }
   if (!state.sessionEnded) {
@@ -529,7 +530,11 @@ async function captureSequence() {
     if (recorderController) recorderController.setActiveIndex(i);
     state.captureActiveIndex = i;
     renderThumbs();
-    await countdown(10);
+    await countdown(10, {
+      onTick: tick => {
+        if (tick === 3 && recorderController) recorderController.resumeCaptureWindow();
+      }
+    });
 
     if (state.sessionEnded) {
       if (recorderController) await recorderController.cancel();
@@ -550,6 +555,7 @@ async function captureSequence() {
 
     if (recorderController) setRecordingStatus(`Captured ${i + 1}/${required}`);
     await wait(300);
+    if (recorderController && i < required - 1) recorderController.pauseCaptureWindow();
   }
 
   if (recorderController) {
@@ -1248,6 +1254,7 @@ async function createContinuousMotionRecorder(config) {
   };
 
   recorder.start(100);
+  recorder.pause();
   state.isRecording = true;
   updateVideoDownloadButton();
 
@@ -1288,7 +1295,14 @@ async function createContinuousMotionRecorder(config) {
   return {
     setActiveIndex(index) {
       activeIndex = index;
-      if (index >= 0) setRecordingStatus(`Recording live slot ${index + 1}/${config.photos}`);
+      if (index >= 0) setRecordingStatus(`Waiting for final 3s: slot ${index + 1}/${config.photos}`);
+    },
+    pauseCaptureWindow() {
+      if (recorder.state === 'recording') recorder.pause();
+    },
+    resumeCaptureWindow() {
+      if (recorder.state === 'paused') recorder.resume();
+      if (activeIndex >= 0) setRecordingStatus(`Recording final 3s: slot ${activeIndex + 1}/${config.photos}`);
     },
     async finish() {
       activeIndex = -1;
