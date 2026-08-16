@@ -1,4 +1,4 @@
-const CACHE_NAME = 'k-style-photobooth-v5';
+const CACHE_NAME = 'k-style-photobooth-v6';
 const ASSETS = [
   './',
   './index.html',

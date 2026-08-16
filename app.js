@@ -116,7 +116,7 @@ const presets = {
 };
 
 const SESSION_SECONDS = 60;
-const CAPTURE_COUNT = 6;
+const CAPTURE_COUNT = 4;
 
 const state = {
   mode: 'korean',
@@ -225,6 +225,7 @@ async function restoreSettings() {
     els.finalHoldSeconds.value = s.finalFreezeSeconds || 0.8;
     state.layoutItems = Array.isArray(s.layoutItems) ? s.layoutItems : [];
     state.currentLayoutKey = s.layoutKey || null;
+    if (state.layoutItems.length) restoreDefaultPhotoSlots(getConfig());
     state.logoDataUrl = s.logoDataUrl || null;
     if (state.logoDataUrl) state.logo = await loadImage(state.logoDataUrl);
     state.backgroundImageDataUrl = s.backgroundImageDataUrl || null;
@@ -471,7 +472,7 @@ function renderThumbs() {
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-async function countdown(seconds = 10, options = {}) {
+async function countdown(seconds = 7, options = {}) {
   els.countdown.hidden = false;
   const cardCount = els.shots.querySelector('.shot-card.active .card-count');
   for (let i = seconds; i >= 1; i--) {
@@ -530,7 +531,7 @@ async function captureSequence() {
     if (recorderController) recorderController.setActiveIndex(i);
     state.captureActiveIndex = i;
     renderThumbs();
-    await countdown(10, {
+    await countdown(7, {
       onTick: tick => {
         if (tick === 3 && recorderController) recorderController.resumeCaptureWindow();
       }
@@ -756,6 +757,20 @@ function ensureLayout(config) {
     state.currentLayoutKey = key;
     state.selectedId = null;
   }
+}
+
+function restoreDefaultPhotoSlots(config) {
+  const defaults = createDefaultLayout(config);
+  const defaultPhotos = defaults.filter(item => item.type === 'photo');
+  const customItems = state.layoutItems.filter(item => item.type !== 'photo');
+  const firstPhotoIndex = state.layoutItems.findIndex(item => item.type === 'photo');
+  const insertIndex = firstPhotoIndex >= 0 ? firstPhotoIndex : customItems.length;
+  state.layoutItems = [
+    ...customItems.slice(0, insertIndex),
+    ...defaultPhotos,
+    ...customItems.slice(insertIndex),
+  ];
+  state.currentLayoutKey = getLayoutKey(config);
 }
 
 function resetLayoutForCurrentConfig() {
